@@ -2,6 +2,7 @@ import {
   getBankAccount,
   InsufficientFundsError,
   SynchronizationFailedError,
+  TransferFailedError,
 } from '.';
 import lodash from 'lodash';
 
@@ -28,7 +29,7 @@ describe('BankAccount', () => {
     const anotherAccount = getBankAccount(INITIAL_BALANCE);
 
     expect(() => currentAccount.transfer(transferring, anotherAccount)).toThrow(
-      Error,
+      InsufficientFundsError,
     );
   });
 
@@ -37,7 +38,7 @@ describe('BankAccount', () => {
 
     expect(() =>
       currentAccount.transfer(INITIAL_BALANCE, currentAccount),
-    ).toThrow(Error);
+    ).toThrow(TransferFailedError);
   });
 
   test('should deposit money', () => {
@@ -74,16 +75,18 @@ describe('BankAccount', () => {
     const balance = await currentAccount.fetchBalance();
 
     expect(typeof balance).toBe('number');
+    expect(balance).toBe(randomReturnValue);
   });
 
   test('should set new balance if fetchBalance returned number', async () => {
     const currentAccount = getBankAccount(INITIAL_BALANCE);
-    const randomReturnValue = 50;
-    lodash.random = jest.fn().mockReturnValue(randomReturnValue);
-    const balance = await currentAccount.fetchBalance();
+    const newBalance = 150;
+    currentAccount.fetchBalance = jest.fn().mockReturnValue(newBalance);
 
-    expect(typeof balance).toBe('number');
-    expect(balance).toEqual(randomReturnValue);
+    await currentAccount.synchronizeBalance();
+    const balance = currentAccount.getBalance();
+
+    expect(balance).toEqual(newBalance);
   });
 
   test('should throw SynchronizationFailedError if fetchBalance returned null', async () => {
